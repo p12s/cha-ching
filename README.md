@@ -81,4 +81,4 @@ Contributions are welcome!
 This project is licensed under the MIT License – see the [LICENSE](LICENSE) file for details.
 
 ---  
-`Cha-Ching` transforms income tracking into a motivating experience – turning financial updates into daily wins. 🚀
+`Cha-Ching` keeps notifications exciting — even when earning 10k daily feels like business as usual ✈️🚀.
