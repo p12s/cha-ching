@@ -1,0 +1,74 @@
+# https://taskfile.dev/installation/
+
+version: '3'
+
+silent: true
+
+vars:
+  GO_MODULE: github.com/p12s/cha-ching
+  GO_FILES:
+    sh: find . -type f -name '*.go' -not -path "./vendor/*" -not -path "*.gen.go" | tr "\n" " "
+
+  GOLANGCI_LINT_CACHE:
+    sh: echo "$HOME/Library/Caches" # check golangci-lint cache status
+
+  DEV_TOOLS: |
+    github.com/daixiang0/gci@v0.13.6
+    mvdan.cc/gofumpt@v0.8.0
+    github.com/kazhuravlev/options-gen/cmd/options-gen@v0.51.0
+    go.uber.org/mock/mockgen@v0.5.2
+
+  DOCKER_COMPOSE_PATHS: |
+    ./docker-compose.dev.yaml
+
+tasks:
+  default:
+    cmds:
+      - task: tidy
+      - task: fmt
+      - task: generate
+      - task: lint
+      - task: tests
+
+
+  dev-tools:install:
+    cmds:
+      - echo "- Install dev tools"
+      - |
+        {{ range $i, $tool := .DEV_TOOLS | trim | splitLines -}}
+          go install {{ $tool }}
+        {{ end }}
+
+  tidy:
+    - echo "- Tidy"
+    - GO111MODULE=on go mod tidy
+
+  fmt:
+    - echo "- Format"
+    - gofumpt -w {{.GO_FILES}}
+    - gci write -s standard -s default -s "Prefix({{.GO_MODULE}})" {{.GO_FILES}} 2> /dev/null
+
+  generate:
+    - echo "Run go generate..."
+    - go generate ./...
+
+  lint:
+    cmds:
+      - echo "- Lint"
+      - mkdir -p {{.GOLANGCI_LINT_CACHE}}
+      - golangci-lint run -v --timeout=5m ./...
+
+  tests:
+    cmds:
+      - task: tests:integration
+      - task: tests:unit
+
+  tests:integration:
+    cmds:
+      - echo "- Integration tests"
+      - go test -tags integration -count 1 -race ./...
+
+  tests:unit:
+    cmds:
+      - echo "- Unit tests"
+      - go test -tags unit -count 1 -race ./...
