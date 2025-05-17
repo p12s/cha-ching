@@ -1,0 +1,9 @@
+.idea
+.run
+.vscode
+bin
+coverage.txt
+coverage.xml
+test/files
+.env
+docker-compose.yaml

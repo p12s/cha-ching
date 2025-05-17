@@ -1,0 +1,63 @@
+info:
+  contact: {}
+  description: Automated multi-source income tracker for IT professionals.
+  title: Income tracker
+  version: 0.1.0
+paths:
+  /health/liveness:
+    get:
+      consumes:
+      - application/json
+      description: Check service live
+      operationId: liveness
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: number
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        default:
+          description: ""
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Live-health
+      tags:
+      - Health
+  /health/readiness:
+    get:
+      consumes:
+      - application/json
+      description: Check service ready
+      operationId: readiness
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: number
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        default:
+          description: ""
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Ready-health
+      tags:
+      - Health
+swagger: "2.0"
