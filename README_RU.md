@@ -39,17 +39,20 @@ CHECK_INTERVAL_SECONDS=5
 ```
 
 ### Сборка и запуск
-- Сервер
+- Запуск в decker-compose
 ```bash
-cd server
-go build -o cha-ching-server
-./cha-ching-server
+
+```
+- Запуск вручную
+```bash
+# миграции
+go run main.go --migrate up
+# сервер
+go run main.go
 ```
 - Клиент
 ```bash
-cd client
-go build -o cha-ching-client
-./cha-ching-client
+
 ```
 
 ## 📦 Справочник API

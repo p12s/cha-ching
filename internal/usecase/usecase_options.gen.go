@@ -2,6 +2,14 @@
 
 package usecase
 
+import (
+	fmt461e464ebed9 "fmt"
+
+	errors461e464ebed9 "github.com/kazhuravlev/options-gen/pkg/errors"
+	validator461e464ebed9 "github.com/kazhuravlev/options-gen/pkg/validator"
+	"github.com/p12s/cha-ching/internal/repository/postgres"
+)
+
 type OptOptionsSetter func(o *Options)
 
 func NewOptions(
@@ -17,10 +25,19 @@ func NewOptions(
 	return o
 }
 
-func WithSome(opt bool) OptOptionsSetter {
-	return func(o *Options) { o.some = opt }
+func WithPostgresRepo(opt *postgres.Repo) OptOptionsSetter {
+	return func(o *Options) { o.postgresRepo = opt }
 }
 
 func (o *Options) Validate() error {
+	errs := new(errors461e464ebed9.ValidationErrors)
+	errs.Add(errors461e464ebed9.NewValidationError("postgresRepo", _validate_Options_postgresRepo(o)))
+	return errs.AsError()
+}
+
+func _validate_Options_postgresRepo(o *Options) error {
+	if err := validator461e464ebed9.GetValidatorFor(o).Var(o.postgresRepo, "required"); err != nil {
+		return fmt461e464ebed9.Errorf("field `postgresRepo` did not pass the test: %w", err)
+	}
 	return nil
 }

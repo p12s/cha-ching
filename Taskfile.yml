@@ -19,7 +19,7 @@ vars:
     go.uber.org/mock/mockgen@v0.5.2
 
   DOCKER_COMPOSE_PATHS: |
-    ./docker-compose.dev.yaml
+    ./docker-compose.yml
 
 tasks:
   default:
@@ -28,8 +28,7 @@ tasks:
       - task: fmt
       - task: generate
       - task: lint
-      - task: tests
-
+      - task: tests:unit
 
   dev-tools:install:
     cmds:
@@ -58,6 +57,12 @@ tasks:
       - mkdir -p {{.GOLANGCI_LINT_CACHE}}
       - golangci-lint run -v --timeout=5m ./...
 
+  lint-fix:
+    cmds:
+      - echo "- Lint fix"
+      - mkdir -p {{.GOLANGCI_LINT_CACHE}}
+      - golangci-lint run -v --timeout=5m --fix ./...
+
   tests:
     cmds:
       - task: tests:integration
@@ -72,3 +77,55 @@ tasks:
     cmds:
       - echo "- Unit tests"
       - go test -tags unit -count 1 -race ./...
+
+  build:
+    desc: Build docker image
+    cmds:
+      - docker build -t p12s/cha-ching:latest .
+
+  deps:
+    cmds:
+      - |
+        {{ range $i, $path := .DOCKER_COMPOSE_PATHS | trim | splitLines -}}
+          docker compose -f {{ $path }} up -d
+        {{ end }}
+
+  deps:cmd:
+    cmds:
+      - echo "Docker compose"
+      - task: build
+      - docker compose {{.CLI_ARGS}}
+
+  deps:status:
+    cmds:
+      - |
+        {{ range $i, $path := .DOCKER_COMPOSE_PATHS | trim | splitLines -}}
+          {{ if gt $i 0 }}exit
+          {{ end }} 
+          docker compose -f {{ $path }} ps
+        {{ end }}
+
+  deps:logs:
+    cmds:
+      - |
+        {{ range $i, $path := .DOCKER_COMPOSE_PATHS | trim | splitLines -}}
+          docker compose -f {{ $path }} logs {{$.CLI_ARGS}}
+        {{ end }}
+
+  deps:stop:
+    cmds:
+      - |
+        {{ range $i, $path := .DOCKER_COMPOSE_PATHS | trim | splitLines -}}
+          docker compose -f {{ $path }} stop
+        {{ end }}
+
+  deps:reset-psql:
+    cmds:
+      - task: deps:reset
+        vars:
+          SERVICE: postgres
+
+  deps:reset:
+    cmds:
+      - "{{.DOCKER_COMPOSE_CMD}} rm -fsv {{.SERVICE}}"
+      - "{{.DOCKER_COMPOSE_CMD}} up -d {{.SERVICE}}"

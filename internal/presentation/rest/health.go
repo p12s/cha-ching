@@ -34,13 +34,15 @@ func (h *Handler) Liveness(c *gin.Context) {
 // @Failure     default {object} map[string]string
 // @Router      /health/readiness [get].
 func (h *Handler) Readiness(c *gin.Context) {
-	errs := h.ucPing.Pings()
+	errs := h.ucPing.Pings(c.Request.Context())
 	if errs != nil {
 		var msg bytes.Buffer
 		for _, v := range errs {
 			msg.WriteString(v.Error())
 		}
-		newErrorResponse(c, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
+
+		newErrorResponse(c, http.StatusInternalServerError, msg.String())
+
 		return
 	}
 

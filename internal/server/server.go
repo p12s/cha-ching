@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
+	"go.uber.org/zap"
 
 	"github.com/p12s/cha-ching/internal/config"
 	"github.com/p12s/cha-ching/internal/presentation/rest"
@@ -17,6 +18,7 @@ import (
 )
 
 type Server struct {
+	lg          *zap.Logger
 	cfg         config.Config
 	uc          usecase.UseCase
 	engine      *gin.Engine
@@ -35,18 +37,23 @@ func NewServer(opts Options) (*Server, error) {
 		return nil, fmt.Errorf("server validate options: %v", err)
 	}
 
+	engine := gin.New()
+	engine.Use(
+		gin.Recovery(),
+	)
+	gin.SetMode(opts.cfg.App.Mode)
+
 	return &Server{
-		uc:          opts.uc,
+		lg:          nil,
 		cfg:         opts.cfg,
-		engine:      gin.New(),
+		uc:          opts.uc,
+		engine:      engine,
 		restHandler: &opts.restHandler,
 	}, nil
 }
 
 func (s *Server) Run() {
 	go func() {
-		gin.SetMode(s.cfg.App.Mode)
-		s.engine.Use(gin.Recovery())
 		s.setupRoutes()
 
 		err := s.engine.Run(fmt.Sprintf(":%d", s.cfg.App.Port))
@@ -54,6 +61,12 @@ func (s *Server) Run() {
 			panic(err)
 		}
 	}()
+}
+
+func (s *Server) WaitShutdown() {
+	done := make(chan os.Signal, 1)
+	signal.Notify(done, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
+	<-done
 }
 
 func (s *Server) setupRoutes() {
@@ -72,10 +85,4 @@ func (s *Server) setupRoutes() {
 	swagger.SwaggerInfo.BasePath = "/"
 
 	s.engine.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-}
-
-func (s *Server) WaitShutdown() {
-	done := make(chan os.Signal, 1)
-	signal.Notify(done, syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
-	<-done
 }

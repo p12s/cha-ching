@@ -1,3 +1,5 @@
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 # Cha-Ching 💰
 Automated multi-source income tracker for IT professionals  
 Monitors irregular payment schedules, delivers real-time financial updates, and enhances motivation through achievement-based notifications.
@@ -5,7 +7,7 @@ Monitors irregular payment schedules, delivers real-time financial updates, and 
 ## What is "Cha-Ching"?
 The term `cha-ching` mimics the ding-ding sound of a cash register, symbolizing successful transactions or income receipt. In this project, it represents the celebration of financial milestones — whether salary, freelance payments, or investment returns.
 
-> Hear that cha-ching? That’s the sound of your side hustle paying off!
+> Hear that cha-ching? That's the sound of your side hustle paying off!
 
 ## 🚀 Key Features
 

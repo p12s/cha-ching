@@ -10,6 +10,7 @@
 package usecase
 
 import (
+	context "context"
 	reflect "reflect"
 
 	gomock "go.uber.org/mock/gomock"
@@ -40,15 +41,15 @@ func (m *MockPing) EXPECT() *MockPingMockRecorder {
 }
 
 // Pings mocks base method.
-func (m *MockPing) Pings() []error {
+func (m *MockPing) Pings(c context.Context) []error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Pings")
+	ret := m.ctrl.Call(m, "Pings", c)
 	ret0, _ := ret[0].([]error)
 	return ret0
 }
 
 // Pings indicates an expected call of Pings.
-func (mr *MockPingMockRecorder) Pings() *gomock.Call {
+func (mr *MockPingMockRecorder) Pings(c any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Pings", reflect.TypeOf((*MockPing)(nil).Pings))
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Pings", reflect.TypeOf((*MockPing)(nil).Pings), c)
 }

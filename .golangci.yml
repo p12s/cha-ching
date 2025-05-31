@@ -1,0 +1,160 @@
+version: "2"
+run:
+  tests: true
+  go: '1.24'
+  timeout: 5m
+  modules-download-mode: readonly
+  allow-parallel-runners: true
+  skip-dirs:
+    - vendor
+output:
+  format: colored-line-number
+  print-issued-lines: true
+  print-linter-name: true
+path-filters:
+  - ./...
+linters:
+  default: all
+  disable:
+    - err113
+    - depguard
+    - gochecknoinits
+    - gochecknoglobals
+  settings:
+    cyclop:
+      max-complexity: 25
+      package-average: 25
+    errorlint:
+      errorf: false
+      errorf-multi: false
+      asserts: false
+      comparison: false
+    funlen:
+      lines: 80
+      statements: 50
+    gocognit:
+      min-complexity: 30
+    godox:
+      keywords:
+        - TODO
+    interfacebloat:
+      max: 18
+    lll:
+      line-length: 130
+      tab-width: 1
+    maintidx:
+      under: 12
+    misspell:
+      locale: US
+      ignore-rules:
+        - litre
+    mnd:
+      checks:
+        - argument
+        - case
+        - condition
+        - operation
+        - return
+        - assign
+      ignored-numbers:
+        - "0666"
+      ignored-files:
+        - init_default_.+\.go$
+      ignored-functions:
+        - ^math\.
+    perfsprint:
+      int-conversion: false
+      err-error: true
+      errorf: false
+      sprintf1: false
+      strconcat: false
+    tagliatelle:
+      case:
+        rules:
+          json: camel
+          toml: snake
+        use-field-name: false
+    varnamelen:
+      max-distance: 6
+      min-name-length: 2
+      check-receiver: false
+      check-return: true
+      check-type-param: true
+      ignore-names:
+        - s
+        - "n"
+        - db
+        - r
+        - i
+        - v1
+        - id
+        - c
+        - j
+      ignore-type-assert-ok: true
+      ignore-map-index-ok: true
+      ignore-chan-recv-ok: true
+      ignore-decls:
+        - p model.Some
+    wrapcheck:
+      ignore-package-globs:
+        - github.com/go-playground/validator/*
+        - encoding/*
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters:
+          - dupl
+          - funlen
+          - lll
+          - maintidx
+          - varnamelen
+        path: _test\.go
+      - linters:
+        - containedctx
+        path: internal/integration/*
+      - linters:
+          - errcheck
+        path: main.go
+      - linters:
+          - lll
+        source: '^//go:generate '
+      - linters:
+          - wrapcheck
+        path: _mock\.go
+      - path: (.+)\.go$
+        text: fmt.Sprintf can be replaced with string addition
+      - path: (.+)\.go$
+        text: don't use Yoda condition
+      - linters:
+          - cyclop
+        path: (.+)_test\.go
+    paths:
+      - .*_test.go$
+      - internal/folder-example
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  fix: false
+formatters:
+  enable:
+    - gci
+    - gofmt
+    - gofumpt
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/p12s/cha-ching)
+      custom-order: true
+  exclusions:
+    generated: lax
+    paths:
+      - .*_test.go$
+      - internal/model/some.go
+      - internal/folder-example
