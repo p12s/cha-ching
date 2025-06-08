@@ -8,11 +8,11 @@ CREATE TABLE income_sources (
 
     CONSTRAINT valid_source CHECK (char_length(name) BETWEEN 2 AND 20)
 );
-COMMENT ON TABLE income_sources IS 'Источники поступления платежей';
-COMMENT ON COLUMN income_sources.id IS 'ИД записи';
-COMMENT ON COLUMN income_sources.name IS 'Название';
-COMMENT ON COLUMN income_sources.description IS 'Описание';
-COMMENT ON COLUMN income_sources.created_at IS 'Дата создания записи';
+COMMENT ON TABLE income_sources IS 'Income sources';
+COMMENT ON COLUMN income_sources.id IS 'Record ID';
+COMMENT ON COLUMN income_sources.name IS 'Name';
+COMMENT ON COLUMN income_sources.description IS 'Description';
+COMMENT ON COLUMN income_sources.created_at IS 'Record creation date';
 
 CREATE TABLE income (
     id SERIAL PRIMARY KEY,
@@ -22,13 +22,13 @@ CREATE TABLE income (
     source_id INT NOT NULL REFERENCES income_sources(id),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
-COMMENT ON TABLE income IS 'Поступления платежей';
-COMMENT ON COLUMN income.id IS 'ИД записи';
-COMMENT ON COLUMN income.amount IS 'ISO 4217 код валюты';
-COMMENT ON COLUMN income.currency_code IS 'Сумма';
-COMMENT ON COLUMN income.date IS 'Дата';
-COMMENT ON COLUMN income.source_id IS 'Источник';
-COMMENT ON COLUMN income.created_at IS 'Дата создания записи';
+COMMENT ON TABLE income IS 'Income records';
+COMMENT ON COLUMN income.id IS 'Record ID';
+COMMENT ON COLUMN income.amount IS 'Amount';
+COMMENT ON COLUMN income.currency_code IS 'ISO 4217 currency code';
+COMMENT ON COLUMN income.date IS 'Date';
+COMMENT ON COLUMN income.source_id IS 'Income source';
+COMMENT ON COLUMN income.created_at IS 'Record creation date';
 
 CREATE INDEX ON income (date);
 

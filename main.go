@@ -14,11 +14,14 @@ import (
 	_ "github.com/lib/pq"
 	migrate "github.com/rubenv/sql-migrate"
 	_ "go.uber.org/automaxprocs"
+	"go.uber.org/zap"
 
+	"github.com/p12s/cha-ching/internal/client/telegram"
 	"github.com/p12s/cha-ching/internal/config"
 	"github.com/p12s/cha-ching/internal/logger"
 	"github.com/p12s/cha-ching/internal/presentation/rest"
 	"github.com/p12s/cha-ching/internal/repository/postgres"
+	"github.com/p12s/cha-ching/internal/runner"
 	"github.com/p12s/cha-ching/internal/server"
 	"github.com/p12s/cha-ching/internal/usecase"
 )
@@ -61,8 +64,10 @@ func run() error {
 	}
 	defer postgresDB.Close()
 
+	repo := postgres.NewRepo(postgresDB)
+
 	useCases := usecase.New(usecase.NewOptions(
-		usecase.WithPostgresRepo(postgres.NewRepo(postgresDB))))
+		usecase.WithPostgresRepo(repo)))
 
 	httpHandler := rest.New(useCases)
 
@@ -73,6 +78,22 @@ func run() error {
 	))
 	if err != nil {
 		panic(err)
+	}
+
+	// Инициализация Telegram сервиса и раннера
+	telegramService, err := telegram.NewTelegramService(*cfg)
+	if err != nil {
+		log.Printf("Failed to create telegram service: %v", err)
+		// Можно продолжить без Telegram уведомлений
+	} else {
+		incomeRunner := runner.NewRunner(zap.L(), repo, telegramService)
+		err = incomeRunner.Start()
+		if err != nil {
+			log.Printf("Failed to start runner: %v", err)
+		} else {
+			log.Println("Income runner started successfully")
+			defer incomeRunner.Stop()
+		}
 	}
 
 	srv.Run()
