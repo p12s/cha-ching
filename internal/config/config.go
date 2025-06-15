@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -17,27 +18,41 @@ type Config struct {
 }
 
 func Get() (*Config, error) {
-	err := godotenv.Load()
-	if err != nil && !os.IsNotExist(err) {
+	const optionalEnvFile = ".env"
+
+	err := godotenv.Load(optionalEnvFile)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, fmt.Errorf("load config: %v", err)
 	}
 
+	// err = godotenv.Load()
+	// if err != nil && !os.IsNotExist(err) {
+	// 	return nil, fmt.Errorf("load config: %v", err)
+	// }
+
+	// fmt.Println("111💥")
 	var cfg Config
 
-	opts := env.Options{
-		RequiredIfNoDef:       true,
-		Environment:           nil,
-		TagName:               "",
-		OnSet:                 func(_ string, _ interface{}, _ bool) {},
-		Prefix:                "",
-		UseFieldNameByDefault: true,
-		FuncMap:               nil,
-	}
-
-	err = env.ParseWithOptions(&cfg, opts)
+	err = env.Parse(&cfg)
 	if err != nil {
 		return nil, fmt.Errorf("parse config: %v", err)
 	}
+
+	// opts := env.Options{
+	// 	RequiredIfNoDef:       true,
+	// 	Environment:           nil,
+	// 	TagName:               "",
+	// 	OnSet:                 func(_ string, _ interface{}, _ bool) {},
+	// 	Prefix:                "",
+	// 	UseFieldNameByDefault: true,
+	// 	FuncMap:               nil,
+	// }
+
+	// err = env.ParseWithOptions(&cfg, opts)
+	// if err != nil {
+	// 	fmt.Println("111💥", err.Error())
+	// 	return nil, fmt.Errorf("parse config: %v", err)
+	// }
 
 	return &cfg, nil
 }

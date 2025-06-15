@@ -4,7 +4,6 @@ package integration
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"strconv"
@@ -13,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jmoiron/sqlx"
 	migrate "github.com/rubenv/sql-migrate"
 	"github.com/testcontainers/testcontainers-go"
 	psql "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/p12s/cha-ching/internal/config"
-	pgxrepo "github.com/p12s/cha-ching/internal/repository/postgres"
+	"github.com/p12s/cha-ching/internal/repository/postgres"
 )
 
 const (
@@ -34,6 +33,7 @@ const (
 	dialect        = "postgres"
 	migrationDir   = "../../repository/postgres/migrations"
 	migrationTable = "migrations"
+	startupTimeout = 5 * time.Second
 )
 
 var migrationLock sync.Mutex
@@ -50,7 +50,7 @@ func PrepareDB(c context.Context, t *testing.T) *psql.PostgresContainer {
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(dbOccurrence).
-				WithStartupTimeout(5*time.Second)),
+				WithStartupTimeout(startupTimeout)),
 	)
 	if err != nil {
 		t.Fatalf("postgres testcontainer run: %v", err)
@@ -63,31 +63,17 @@ func PrepareDB(c context.Context, t *testing.T) *psql.PostgresContainer {
 			t.Fatalf("postgres testcontainer, extract config: %v", err)
 		}
 
-		var pool *pgxpool.Pool
-		pool, err = pgxrepo.New(c, cfg)
-		if err != nil {
+		var psqlDB *sqlx.DB
+		if psqlDB, err = postgres.New(cfg); err != nil {
 			t.Fatalf("postgres testcontainer, new postgres: %v", err)
 		}
 
-		conn, err := pool.Acquire(c)
-		if err != nil {
-			t.Fatalf("postgres testcontainer, acquire connection: %v", err)
-		}
-		defer conn.Release()
-
-		db := sql.OpenDB(pgxrepo.NewConnector(*conn))
-		defer db.Close()
-
-		err = db.Ping()
-		if err != nil {
-			t.Fatalf("postgres testcontainer, ping connection: %v", err)
-		}
-		defer db.Close()
-
 		migrate.SetSchema(schema)
 		migrate.SetTable(migrationTable)
+
 		migrations := &migrate.FileMigrationSource{Dir: migrationDir}
-		_, err = migrate.Exec(db, dialect, migrations, migrate.Up)
+
+		_, err = migrate.Exec(psqlDB.DB, dialect, migrations, migrate.Up)
 		if err != nil {
 			t.Fatalf("postgres testcontainer, migrate exec: %v", err)
 		}
@@ -114,15 +100,16 @@ func ExtractPostgresConfig(c context.Context, psqlContainer *psql.PostgresContai
 		return config.Postgres{}, fmt.Errorf("extract config, not %d parts: `%s`", dbConnStrParts, connStr)
 	}
 
-	dbUser := strings.TrimPrefix(args[1], "//") // user
-	dbPass := strings.Split(args[2], "@")[0]    // pass@127.0.0.1
-	dbHost := strings.Split(args[2], "@")[1]    // pass@127.0.0.1
-	dbPortStr := strings.Split(args[3], "/")[0] // 32804/name?
+	dbUser := strings.TrimPrefix(args[1], "//")                      // user
+	dbPass := strings.Split(args[2], "@")[0]                         // pass@127.0.0.1
+	dbHost := strings.Split(args[2], "@")[1]                         // pass@127.0.0.1
+	dbPortStr := strings.Split(args[3], "/")[0]                      // 32804/name?
+	dbName := strings.TrimRight(strings.Split(args[3], "/")[1], "?") // 32804/name?
+
 	dbPort, err := strconv.Atoi(dbPortStr)
 	if err != nil {
 		return config.Postgres{}, fmt.Errorf("extract config, invalid port: `%s`", dbPortStr)
 	}
-	dbName := strings.TrimRight(strings.Split(args[3], "/")[1], "?") // 32804/name?
 
 	return config.Postgres{
 		User:     dbUser,

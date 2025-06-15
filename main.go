@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -42,9 +41,6 @@ func main() {
 }
 
 func run() error {
-	c, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer cancel()
-
 	cfg, err := config.Get()
 	if err != nil {
 		return fmt.Errorf("config: %v", err)
@@ -58,7 +54,7 @@ func run() error {
 	}
 	defer logger.Sync()
 
-	postgresDB, err := postgres.New(c, cfg.Postgres)
+	postgresDB, err := postgres.New(cfg.Postgres)
 	if err != nil {
 		panic(err)
 	}
@@ -80,19 +76,18 @@ func run() error {
 		panic(err)
 	}
 
-	// Инициализация Telegram сервиса и раннера
-	telegramService, err := telegram.NewTelegramService(*cfg)
+	telegramService, err := telegram.NewService(*cfg)
 	if err != nil {
 		log.Printf("Failed to create telegram service: %v", err)
-		// Можно продолжить без Telegram уведомлений
 	} else {
 		incomeRunner := runner.NewRunner(zap.L(), repo, telegramService)
+		defer incomeRunner.Stop()
+
 		err = incomeRunner.Start()
 		if err != nil {
 			log.Printf("Failed to start runner: %v", err)
 		} else {
 			log.Println("Income runner started successfully")
-			defer incomeRunner.Stop()
 		}
 	}
 
