@@ -25,34 +25,12 @@ func Get() (*Config, error) {
 		return nil, fmt.Errorf("load config: %v", err)
 	}
 
-	// err = godotenv.Load()
-	// if err != nil && !os.IsNotExist(err) {
-	// 	return nil, fmt.Errorf("load config: %v", err)
-	// }
-
-	// fmt.Println("111💥")
 	var cfg Config
 
 	err = env.Parse(&cfg)
 	if err != nil {
 		return nil, fmt.Errorf("parse config: %v", err)
 	}
-
-	// opts := env.Options{
-	// 	RequiredIfNoDef:       true,
-	// 	Environment:           nil,
-	// 	TagName:               "",
-	// 	OnSet:                 func(_ string, _ interface{}, _ bool) {},
-	// 	Prefix:                "",
-	// 	UseFieldNameByDefault: true,
-	// 	FuncMap:               nil,
-	// }
-
-	// err = env.ParseWithOptions(&cfg, opts)
-	// if err != nil {
-	// 	fmt.Println("111💥", err.Error())
-	// 	return nil, fmt.Errorf("parse config: %v", err)
-	// }
 
 	return &cfg, nil
 }
