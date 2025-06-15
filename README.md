@@ -1,4 +1,5 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/p12s/cha-ching/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/p12s/cha-ching/actions/workflows/ci.yml)
 
 # Cha-Ching 💰
 Automated multi-source income tracker for IT professionals  
