@@ -6,27 +6,14 @@ import (
 	"time"
 
 	"github.com/jmoiron/sqlx"
+
+	"github.com/p12s/cha-ching/internal/model"
 )
 
-type Income struct {
-	ID           int     `db:"id"`
-	Amount       float64 `db:"amount"`
-	CurrencyCode string  `db:"currency_code"`
-	Date         string  `db:"date"`
-	SourceID     int     `db:"source_id"`
-	CreatedAt    string  `db:"created_at"`
-}
+var _ Income = (*IncomePsql)(nil)
 
-type IncomeWithSource struct {
-	Income
-	SourceName        string `db:"source_name"`
-	SourceDescription string `db:"source_description"`
-}
-
-var _ IncomeRepository = (*IncomePsql)(nil)
-
-type IncomeRepository interface {
-	GetRecentIncomes(c context.Context, since time.Time) ([]IncomeWithSource, error)
+type Income interface {
+	GetIncomes(c context.Context, date time.Time) ([]*model.Income, error)
 }
 
 type IncomePsql struct {
@@ -37,7 +24,7 @@ func NewIncomePsql(db *sqlx.DB) *IncomePsql {
 	return &IncomePsql{db: db}
 }
 
-func (r *IncomePsql) GetRecentIncomes(c context.Context, since time.Time) ([]IncomeWithSource, error) {
+func (r *IncomePsql) GetIncomes(c context.Context, date time.Time) ([]*model.Income, error) {
 	query := `
 		SELECT 
 			i.id, 
@@ -54,11 +41,11 @@ func (r *IncomePsql) GetRecentIncomes(c context.Context, since time.Time) ([]Inc
 		ORDER BY i.created_at DESC
 	`
 
-	var items []IncomeWithSource
+	var items []*model.Income
 
-	err := r.db.SelectContext(c, &items, query, since)
+	err := r.db.SelectContext(c, &items, query, date)
 	if err != nil {
-		return nil, fmt.Errorf("get recent incomes: %v", err)
+		return nil, fmt.Errorf("get incomes: %v", err)
 	}
 
 	return items, nil

@@ -1,21 +1,22 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"log"
 	"os"
 	"os/signal"
+	"runtime"
 	"strconv"
 	"syscall"
 
 	_ "github.com/lib/pq"
 	migrate "github.com/rubenv/sql-migrate"
 	_ "go.uber.org/automaxprocs"
-	"go.uber.org/zap"
 
-	"github.com/p12s/cha-ching/internal/client/telegram"
+	"github.com/p12s/cha-ching/internal/client/tg"
 	"github.com/p12s/cha-ching/internal/config"
 	"github.com/p12s/cha-ching/internal/logger"
 	"github.com/p12s/cha-ching/internal/presentation/rest"
@@ -41,10 +42,15 @@ func main() {
 }
 
 func run() error {
+	c, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	cfg, err := config.Get()
 	if err != nil {
 		return fmt.Errorf("config: %v", err)
 	}
+
+	runtime.GOMAXPROCS(cfg.Runtime.MaxProcs)
 
 	err = logger.Init(logger.NewOptions(cfg.Log.Level,
 		logger.WithColorMode(cfg.Log.Color),
@@ -62,33 +68,38 @@ func run() error {
 
 	repo := postgres.NewRepo(postgresDB)
 
-	useCases := usecase.New(usecase.NewOptions(
-		usecase.WithPostgresRepo(repo)))
+	tgClient, err := tg.NewClient(cfg.Tg)
+	if err != nil {
+		log.Printf("tg client: %v", err)
+	}
 
-	httpHandler := rest.New(useCases)
+	telegram := tg.NewTg(tgClient)
+
+	uc := usecase.New(usecase.NewOptions(
+		usecase.WithPostgresRepo(repo),
+		usecase.WithTg(telegram)))
+
+	httpHandler := rest.New(uc)
 
 	srv, err := server.NewServer(server.NewOptions(
 		server.WithCfg(*cfg),
-		server.WithUc(*useCases),
+		server.WithUc(*uc),
 		server.WithRestHandler(*httpHandler),
 	))
 	if err != nil {
 		panic(err)
 	}
 
-	telegramService, err := telegram.NewService(*cfg)
-	if err != nil {
-		log.Printf("Failed to create telegram service: %v", err)
-	} else {
-		incomeRunner := runner.NewRunner(zap.L(), repo, telegramService)
-		defer incomeRunner.Stop()
+	schedule := runner.NewRunner(runner.NewOptions(
+		runner.WithCfg(&cfg.Schedule),
+		runner.WithRepo(repo),
+		runner.WithUc(uc),
+	))
+	defer schedule.Stop()
 
-		err = incomeRunner.Start()
-		if err != nil {
-			log.Printf("Failed to start runner: %v", err)
-		} else {
-			log.Println("Income runner started successfully")
-		}
+	err = schedule.StartIncome(c)
+	if err != nil {
+		log.Printf("schedule start income: %v", err)
 	}
 
 	srv.Run()

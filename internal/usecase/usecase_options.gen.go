@@ -7,6 +7,7 @@ import (
 
 	errors461e464ebed9 "github.com/kazhuravlev/options-gen/pkg/errors"
 	validator461e464ebed9 "github.com/kazhuravlev/options-gen/pkg/validator"
+	"github.com/p12s/cha-ching/internal/client/tg"
 	"github.com/p12s/cha-ching/internal/repository/postgres"
 )
 
@@ -29,15 +30,27 @@ func WithPostgresRepo(opt *postgres.Repo) OptOptionsSetter {
 	return func(o *Options) { o.postgresRepo = opt }
 }
 
+func WithTg(opt *tg.Tg) OptOptionsSetter {
+	return func(o *Options) { o.tg = opt }
+}
+
 func (o *Options) Validate() error {
 	errs := new(errors461e464ebed9.ValidationErrors)
 	errs.Add(errors461e464ebed9.NewValidationError("postgresRepo", _validate_Options_postgresRepo(o)))
+	errs.Add(errors461e464ebed9.NewValidationError("tg", _validate_Options_tg(o)))
 	return errs.AsError()
 }
 
 func _validate_Options_postgresRepo(o *Options) error {
 	if err := validator461e464ebed9.GetValidatorFor(o).Var(o.postgresRepo, "required"); err != nil {
 		return fmt461e464ebed9.Errorf("field `postgresRepo` did not pass the test: %w", err)
+	}
+	return nil
+}
+
+func _validate_Options_tg(o *Options) error {
+	if err := validator461e464ebed9.GetValidatorFor(o).Var(o.tg, "required"); err != nil {
+		return fmt461e464ebed9.Errorf("field `tg` did not pass the test: %w", err)
 	}
 	return nil
 }
