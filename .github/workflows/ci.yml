@@ -19,10 +19,9 @@ jobs:
           go-version: '1.22'
           
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v4
-        with:
-          version: v2.1.6
-          args: --timeout=5m --format=github-actions
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.1.6
+          $(go env GOPATH)/bin/golangci-lint run --timeout=5m --format=github-actions
 
   test-unit:
     name: Unit Tests
