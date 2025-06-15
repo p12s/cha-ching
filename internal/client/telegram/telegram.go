@@ -10,12 +10,12 @@ import (
 	"github.com/p12s/cha-ching/internal/config"
 )
 
-type TelegramService struct {
+type Service struct {
 	bot    *telego.Bot
 	chatID int64
 }
 
-func NewTelegramService(cfg config.Config) (*TelegramService, error) {
+func NewService(cfg config.Config) (*Service, error) {
 	bot, err := telego.NewBot(cfg.TGBot.Token)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create telegram bot: %w", err)
@@ -26,22 +26,34 @@ func NewTelegramService(cfg config.Config) (*TelegramService, error) {
 		return nil, fmt.Errorf("failed to parse chat ID: %w", err)
 	}
 
-	return &TelegramService{
+	return &Service{
 		bot:    bot,
 		chatID: chatID,
 	}, nil
 }
 
-func (t *TelegramService) SendMessage(message string) error {
+func (t *Service) SendMessage(message string) error {
 	params := &telego.SendMessageParams{
-		ChatID:    telego.ChatID{ID: t.chatID},
-		Text:      message,
-		ParseMode: telego.ModeHTML,
+		ChatID: telego.ChatID{
+			ID: t.chatID,
+		},
+		Text:                 message,
+		ParseMode:            "HTML",
+		DisableNotification:  false,
+		ProtectContent:       false,
+		AllowPaidBroadcast:   false,
+		MessageThreadID:      0,
+		BusinessConnectionID: "",
+		Entities:             nil,
+		LinkPreviewOptions:   nil,
+		MessageEffectID:      "",
+		ReplyParameters:      nil,
+		ReplyMarkup:          nil,
 	}
 
 	_, err := t.bot.SendMessage(context.Background(), params)
 	if err != nil {
-		return fmt.Errorf("failed to send telegram message: %w", err)
+		return fmt.Errorf("send message: %w", err)
 	}
 
 	return nil

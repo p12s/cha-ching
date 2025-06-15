@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jmoiron/sqlx"
 )
 
 type Income struct {
@@ -26,18 +26,18 @@ type IncomeWithSource struct {
 var _ IncomeRepository = (*IncomePsql)(nil)
 
 type IncomeRepository interface {
-	GetRecentIncome(ctx context.Context, since time.Time) ([]IncomeWithSource, error)
+	GetRecentIncomes(c context.Context, since time.Time) ([]IncomeWithSource, error)
 }
 
 type IncomePsql struct {
-	pool *pgxpool.Pool
+	db *sqlx.DB
 }
 
-func NewIncomePsql(pool *pgxpool.Pool) *IncomePsql {
-	return &IncomePsql{pool: pool}
+func NewIncomePsql(db *sqlx.DB) *IncomePsql {
+	return &IncomePsql{db: db}
 }
 
-func (r *IncomePsql) GetRecentIncome(ctx context.Context, since time.Time) ([]IncomeWithSource, error) {
+func (r *IncomePsql) GetRecentIncomes(c context.Context, since time.Time) ([]IncomeWithSource, error) {
 	query := `
 		SELECT 
 			i.id, 
@@ -54,34 +54,12 @@ func (r *IncomePsql) GetRecentIncome(ctx context.Context, since time.Time) ([]In
 		ORDER BY i.created_at DESC
 	`
 
-	rows, err := r.pool.Query(ctx, query, since)
+	var items []IncomeWithSource
+
+	err := r.db.SelectContext(c, &items, query, since)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query recent income: %w", err)
-	}
-	defer rows.Close()
-
-	var incomes []IncomeWithSource
-	for rows.Next() {
-		var income IncomeWithSource
-		err := rows.Scan(
-			&income.ID,
-			&income.Amount,
-			&income.CurrencyCode,
-			&income.Date,
-			&income.SourceID,
-			&income.CreatedAt,
-			&income.SourceName,
-			&income.SourceDescription,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("failed to scan income row: %w", err)
-		}
-		incomes = append(incomes, income)
+		return nil, fmt.Errorf("get recent incomes: %v", err)
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating income rows: %w", err)
-	}
-
-	return incomes, nil
+	return items, nil
 }

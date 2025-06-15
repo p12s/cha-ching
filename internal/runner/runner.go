@@ -17,13 +17,13 @@ type Runner struct {
 	logger          *zap.Logger
 	cron            *cron.Cron
 	repo            *postgres.Repo
-	telegramService *telegram.TelegramService
+	telegramService *telegram.Service
 }
 
 func NewRunner(
 	logger *zap.Logger,
 	repo *postgres.Repo,
-	telegramService *telegram.TelegramService,
+	telegramService *telegram.Service,
 ) *Runner {
 	return &Runner{
 		logger:          logger,
@@ -50,19 +50,26 @@ func (r *Runner) Stop() {
 	r.logger.Info("Runner stopped")
 }
 
+func (r *Runner) RunOnce() {
+	r.logger.Info("Running income check manually")
+	r.checkIncomeAndNotify()
+}
+
 func (r *Runner) checkIncomeAndNotify() {
 	ctx := context.Background()
 
 	since := time.Now().Add(-24 * time.Hour)
 
-	incomes, err := r.repo.GetRecentIncome(ctx, since)
+	incomes, err := r.repo.GetRecentIncomes(ctx, since)
 	if err != nil {
 		r.logger.Error("Failed to get recent income", zap.Error(err))
+
 		return
 	}
 
 	if len(incomes) == 0 {
 		r.logger.Info("No recent income records found")
+
 		return
 	}
 
@@ -71,6 +78,7 @@ func (r *Runner) checkIncomeAndNotify() {
 	err = r.telegramService.SendMessage(message)
 	if err != nil {
 		r.logger.Error("Failed to send telegram message", zap.Error(err))
+
 		return
 	}
 
@@ -105,6 +113,7 @@ func (r *Runner) formatIncomeMessage(incomes []postgres.IncomeWithSource) string
 	}
 
 	builder.WriteString("<b>📈 Sum:</b>\n")
+
 	for currency, amount := range currencyMap {
 		builder.WriteString(fmt.Sprintf("• %.2f %s\n", amount, currency))
 	}
@@ -112,10 +121,4 @@ func (r *Runner) formatIncomeMessage(incomes []postgres.IncomeWithSource) string
 	builder.WriteString(fmt.Sprintf("\n<b>📊 Total records:</b> %d", len(incomes)))
 
 	return builder.String()
-}
-
-// RunOnce - method for testing or manual execution
-func (r *Runner) RunOnce() {
-	r.logger.Info("Running income check manually")
-	r.checkIncomeAndNotify()
 }

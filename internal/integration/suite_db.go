@@ -3,7 +3,7 @@
 package integration
 
 import (
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jmoiron/sqlx"
 	_ "github.com/lib/pq"
 	psql "github.com/testcontainers/testcontainers-go/modules/postgres"
 
@@ -14,7 +14,7 @@ type DBSuite struct {
 	ContextSuite
 
 	PsqlContainer *psql.PostgresContainer
-	PsqlDB        *pgxpool.Pool
+	PsqlDB        *sqlx.DB
 	PsqlRepo      *postgres.Repo
 }
 
@@ -29,14 +29,17 @@ func (ds *DBSuite) SetupSuite() {
 	cfg, err := ExtractPostgresConfig(ds.SuiteCtx, ds.PsqlContainer)
 	ds.Require().NoError(err)
 
-	ds.PsqlDB, err = postgres.New(ds.SuiteCtx, cfg)
+	ds.PsqlDB, err = postgres.New(cfg)
 	ds.Require().NoError(err)
 
 	ds.PsqlRepo = postgres.NewRepo(ds.PsqlDB)
 }
 
 func (ds *DBSuite) TearDownSuite() {
-	ds.PsqlDB.Close()
+	if err := ds.PsqlDB.Close(); err != nil {
+		ds.T().Logf("testcontainer db connection close: %v", err)
+		return
+	}
 
 	if err := ds.PsqlContainer.Terminate(ds.SuiteCtx); err != nil {
 		ds.T().Logf("testcontainer db terminate: %v", err)

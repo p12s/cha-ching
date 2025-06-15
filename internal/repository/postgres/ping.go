@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jmoiron/sqlx"
 )
 
 var _ Ping = (*PingPsql)(nil)
@@ -14,15 +14,15 @@ type Ping interface {
 }
 
 type PingPsql struct {
-	pool *pgxpool.Pool
+	db *sqlx.DB
 }
 
-func NewPingPsql(pool *pgxpool.Pool) *PingPsql {
-	return &PingPsql{pool: pool}
+func NewPingPsql(db *sqlx.DB) *PingPsql {
+	return &PingPsql{db: db}
 }
 
 func (r *PingPsql) Ping(c context.Context) error {
-	if err := r.pool.Ping(c); err != nil {
+	if err := r.db.PingContext(c); err != nil {
 		return fmt.Errorf("postgres repository ping: %v", err)
 	}
 

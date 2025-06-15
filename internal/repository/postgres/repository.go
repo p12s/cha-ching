@@ -1,18 +1,18 @@
 package postgres
 
 import (
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jmoiron/sqlx"
 )
 
-//go:generate mockgen -destination mock/mock.go -package postgres github.com/p12s/cha-ching/internal/repository/postgres Ping,IncomeRepository
+//go:generate mockgen -destination mock/mock.go -package postgres github.com/p12s/cha-ching/internal/repository/postgres IncomeRepository,Ping
 type Repo struct {
-	Ping
 	IncomeRepository
+	Ping
 }
 
-func NewRepo(pool *pgxpool.Pool) *Repo {
+func NewRepo(db *sqlx.DB) *Repo {
 	return &Repo{
-		Ping:             NewPingPsql(pool),
-		IncomeRepository: NewIncomePsql(pool),
+		IncomeRepository: NewIncomePsql(db),
+		Ping:             NewPingPsql(db),
 	}
 }

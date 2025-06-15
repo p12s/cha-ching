@@ -7,33 +7,67 @@ on:
     branches: [ main ]
 
 jobs:
-  build:
-    name: Build and Test
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
-
+    concurrency: lint
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+      - name: Run golangci-lint
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.1.6
+          $(go env GOPATH)/bin/golangci-lint run --timeout=5m
 
-    - name: Set up Go
-      uses: actions/setup-go@v5
-      with:
-        go-version: '1.22'
-        cache: true
+  test-unit:
+    name: Unit Tests
+    needs: lint
+    runs-on: ubuntu-latest
+    concurrency: tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+      - name: Run unit tests
+        run: go test -tags unit -count 1 -race ./...
 
-    - name: Install Task
-      uses: arduino/setup-task@v1
-      with:
-        version: '3.x'
-        repo-token: ${{ secrets.GITHUB_TOKEN }}
+  test-integration:
+    name: Integration Tests
+    needs: lint
+    runs-on: ubuntu-latest
+    concurrency: tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
+      - name: Run integration tests
+        run: go test -tags integration -count 1 -race ./...
 
-    - name: Install dev tools
-      run: task dev-tools:install
-
-    - name: Run linter
-      run: task lint
-
-    - name: Run unit tests
-      run: task tests:unit
-
-    - name: Run integration tests
-      run: task tests:integration 
+  matrix:
+    name: Matrix
+    needs: [test-unit, test-integration]
+    concurrency: matrix
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      matrix:
+        go-version: [ '1.24' ]
+        os: [ ubuntu-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache: true
+      - name: Matrix
+        run: go build -v ./...
