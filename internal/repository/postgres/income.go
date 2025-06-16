@@ -41,7 +41,7 @@ func (r *IncomePsql) GetIncomes(c context.Context, date time.Time) ([]*model.Inc
 
 	var items []*model.Income
 
-	err := r.db.SelectContext(c, &items, query, date.Format("2006-01-02"))
+	err := r.db.SelectContext(c, &items, query, date)
 	if err != nil {
 		return nil, fmt.Errorf("get incomes: %v", err)
 	}

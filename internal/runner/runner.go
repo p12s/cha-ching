@@ -75,7 +75,7 @@ func (r *Runner) incomeNotify(c context.Context) {
 func (r *Runner) formatIncomeMessage(incomes []*model.Income) string {
 	var builder strings.Builder
 
-	builder.WriteString("📊 <b>Income report for the last 24 hours</b>\n\n")
+	builder.WriteString("📊 <b>Income report for today</b>\n\n")
 
 	totalAmount := 0.0
 	currencyMap := make(map[string]float64)
@@ -88,7 +88,7 @@ func (r *Runner) formatIncomeMessage(incomes []*model.Income) string {
 			income.Amount.InexactFloat64(),
 			income.CurrencyCode,
 			income.Date.Format("2006-01-02"),
-			income.CreatedAt,
+			income.CreatedAt.Format("2006-01-02 15:04:05"),
 		))
 
 		currencyMap[income.CurrencyCode] += income.Amount.InexactFloat64()
