@@ -7,21 +7,21 @@ import (
 	"github.com/mymmrac/telego"
 )
 
-var _ Messager = (*TgMessage)(nil)
+var _ Messager = (*Message)(nil)
 
 type Messager interface {
 	SendMessage(c context.Context, message string) error
 }
 
-type TgMessage struct {
+type Message struct {
 	client *Client
 }
 
-func NewTgMessage(client *Client) *TgMessage {
-	return &TgMessage{client: client}
+func NewTgMessage(client *Client) *Message {
+	return &Message{client: client}
 }
 
-func (m *TgMessage) SendMessage(c context.Context, message string) error {
+func (m *Message) SendMessage(c context.Context, message string) error {
 	params := &telego.SendMessageParams{
 		ChatID: telego.ChatID{
 			ID: m.client.chatID,

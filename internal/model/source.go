@@ -3,8 +3,8 @@ package model
 import "time"
 
 type Source struct {
-	ID          int       `db:"id" json:"id"`
-	Name        string    `db:"source_name" json:"sourceName"`
-	Description string    `db:"source_description" json:"sourceDescription"`
-	CreatedAt   time.Time `db:"created_at" json:"createdAt"`
+	ID          int       `json:"id"                db:"id"`
+	Name        string    `json:"sourceName"        db:"source_name"`
+	Description string    `json:"sourceDescription" db:"source_description"`
+	CreatedAt   time.Time `json:"createdAt"         db:"created_at"`
 }

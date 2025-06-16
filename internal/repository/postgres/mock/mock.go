@@ -14,9 +14,8 @@ import (
 	reflect "reflect"
 	time "time"
 
-	gomock "go.uber.org/mock/gomock"
-
 	model "github.com/p12s/cha-ching/internal/model"
+	gomock "go.uber.org/mock/gomock"
 )
 
 // MockIncome is a mock of Income interface.

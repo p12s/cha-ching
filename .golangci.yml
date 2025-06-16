@@ -74,7 +74,9 @@ linters:
       case:
         rules:
           json: camel
-          toml: snake
+          env: upperSnake
+          envconfig: upperSnake
+          whatever: snake
         use-field-name: false
     varnamelen:
       max-distance: 6
@@ -101,6 +103,14 @@ linters:
       ignore-package-globs:
         - github.com/go-playground/validator/*
         - encoding/*
+    tagalign:
+      order:
+        - option
+        - validate
+        - default
+        - json
+        - db
+      strict: false
   exclusions:
     generated: lax
     presets:

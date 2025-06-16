@@ -7,10 +7,10 @@ import (
 )
 
 type Income struct {
-	ID           int             `db:"id" json:"id"`
-	Amount       decimal.Decimal `db:"amount" json:"amount"`
-	CurrencyCode string          `db:"currency_code" json:"currencyCode"`
-	Date         time.Time       `db:"date" json:"date"`
-	SourceID     int             `db:"source_id" json:"sourceId"`
-	CreatedAt    time.Time       `db:"created_at" json:"createdAt"`
+	ID           int             `json:"id"           db:"id"`
+	Amount       decimal.Decimal `json:"amount"       db:"amount"`
+	CurrencyCode string          `json:"currencyCode" db:"currency_code"`
+	Date         time.Time       `json:"date"         db:"date"`
+	SourceID     int             `json:"sourceId"     db:"source_id"`
+	CreatedAt    time.Time       `json:"createdAt"    db:"created_at"`
 }

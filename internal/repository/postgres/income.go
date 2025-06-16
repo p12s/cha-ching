@@ -32,18 +32,16 @@ func (r *IncomePsql) GetIncomes(c context.Context, date time.Time) ([]*model.Inc
 			i.currency_code, 
 			i.date, 
 			i.source_id, 
-			i.created_at,
-			s.name as source_name,
-			s.description as source_description
+			i.created_at
 		FROM income i
-		LEFT JOIN income_sources s ON i.source_id = s.id
+		LEFT JOIN source s ON i.source_id = s.id
 		WHERE i.created_at >= $1
 		ORDER BY i.created_at DESC
 	`
 
 	var items []*model.Income
 
-	err := r.db.SelectContext(c, &items, query, date)
+	err := r.db.SelectContext(c, &items, query, date.Format("2006-01-02"))
 	if err != nil {
 		return nil, fmt.Errorf("get incomes: %v", err)
 	}

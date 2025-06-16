@@ -41,17 +41,17 @@ func (m *MockIncome) EXPECT() *MockIncomeMockRecorder {
 }
 
 // Notify mocks base method.
-func (m *MockIncome) Notify(c context.Context) error {
+func (m *MockIncome) Notify(c context.Context, message string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Notify", c)
+	ret := m.ctrl.Call(m, "Notify", c, message)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Notify indicates an expected call of Notify.
-func (mr *MockIncomeMockRecorder) Notify(c any) *gomock.Call {
+func (mr *MockIncomeMockRecorder) Notify(c, message any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Notify", reflect.TypeOf((*MockIncome)(nil).Notify), c)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Notify", reflect.TypeOf((*MockIncome)(nil).Notify), c, message)
 }
 
 // MockPing is a mock of Ping interface.

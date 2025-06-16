@@ -37,7 +37,7 @@ func NewRunner(opts Options) *Runner {
 	}
 }
 
-func (r *Runner) StartIncome(c context.Context) error {
+func (r *Runner) Income(c context.Context) error {
 	_, err := r.cron.AddFunc(r.cfg.Income, func() {
 		r.incomeNotify(c)
 	})
@@ -55,9 +55,7 @@ func (r *Runner) Stop() {
 }
 
 func (r *Runner) incomeNotify(c context.Context) {
-	since := time.Now().Add(-24 * time.Hour)
-
-	incomes, err := r.repo.GetIncomes(c, since)
+	incomes, err := r.repo.GetIncomes(c, time.Now())
 	if err != nil {
 		return
 	}
@@ -89,7 +87,7 @@ func (r *Runner) formatIncomeMessage(incomes []*model.Income) string {
 				"🕐 Created: %s\n\n",
 			income.Amount.InexactFloat64(),
 			income.CurrencyCode,
-			income.Date,
+			income.Date.Format("2006-01-02"),
 			income.CreatedAt,
 		))
 

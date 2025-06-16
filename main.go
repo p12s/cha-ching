@@ -97,9 +97,9 @@ func run() error {
 	))
 	defer schedule.Stop()
 
-	err = schedule.StartIncome(c)
+	err = schedule.Income(c)
 	if err != nil {
-		log.Printf("schedule start income: %v", err)
+		log.Printf("schedule income: %v", err)
 	}
 
 	srv.Run()
