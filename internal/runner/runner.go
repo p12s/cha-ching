@@ -37,7 +37,7 @@ func NewRunner(opts Options) *Runner {
 	}
 }
 
-func (r *Runner) Income(c context.Context) error {
+func (r *Runner) Run(c context.Context) error {
 	_, err := r.cron.AddFunc(r.cfg.Income, func() {
 		r.incomeNotify(c)
 	})
@@ -57,10 +57,12 @@ func (r *Runner) Stop() {
 func (r *Runner) incomeNotify(c context.Context) {
 	incomes, err := r.repo.GetIncomes(c, time.Now())
 	if err != nil {
+		fmt.Println("income notify, get incomes:", err)
 		return
 	}
 
 	if len(incomes) == 0 {
+		fmt.Println("income notify, get incomes == 0")
 		return
 	}
 
@@ -68,6 +70,7 @@ func (r *Runner) incomeNotify(c context.Context) {
 
 	err = r.uc.Notify(c, message)
 	if err != nil {
+		fmt.Println("income notify, notify:", err)
 		return
 	}
 }

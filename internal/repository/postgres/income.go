@@ -35,7 +35,7 @@ func (r *IncomePsql) GetIncomes(c context.Context, date time.Time) ([]*model.Inc
 			i.created_at
 		FROM income i
 		LEFT JOIN source s ON i.source_id = s.id
-		WHERE i.created_at >= $1
+		WHERE i.date = $1
 		ORDER BY i.created_at DESC
 	`
 
