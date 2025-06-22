@@ -13,8 +13,9 @@ type Config struct {
 	App      App
 	Log      Log
 	Postgres Postgres
-	TGBot    TGBot
-	TGChat   TGChat
+	Runtime  Runtime
+	Schedule Schedule
+	Tg       Tg
 }
 
 func Get() (*Config, error) {

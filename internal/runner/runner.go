@@ -7,88 +7,78 @@ import (
 	"time"
 
 	"github.com/robfig/cron/v3"
-	"go.uber.org/zap"
 
-	"github.com/p12s/cha-ching/internal/client/telegram"
+	"github.com/p12s/cha-ching/internal/config"
+	"github.com/p12s/cha-ching/internal/model"
 	"github.com/p12s/cha-ching/internal/repository/postgres"
+	"github.com/p12s/cha-ching/internal/usecase"
 )
 
 type Runner struct {
-	logger          *zap.Logger
-	cron            *cron.Cron
-	repo            *postgres.Repo
-	telegramService *telegram.Service
+	cfg  *config.Schedule
+	cron *cron.Cron
+	repo *postgres.Repo
+	uc   *usecase.UseCase
 }
 
-func NewRunner(
-	logger *zap.Logger,
-	repo *postgres.Repo,
-	telegramService *telegram.Service,
-) *Runner {
+//go:generate options-gen -out-filename=runner_options.gen.go -from-struct=Options
+type Options struct {
+	cfg  *config.Schedule `validate:"required"`
+	repo *postgres.Repo   `validate:"required"`
+	uc   *usecase.UseCase `validate:"required"`
+}
+
+func NewRunner(opts Options) *Runner {
 	return &Runner{
-		logger:          logger,
-		cron:            cron.New(),
-		repo:            repo,
-		telegramService: telegramService,
+		cfg:  opts.cfg,
+		cron: cron.New(),
+		repo: opts.repo,
+		uc:   opts.uc,
 	}
 }
 
-func (r *Runner) Start() error {
-	_, err := r.cron.AddFunc("0 7 * * *", r.checkIncomeAndNotify)
+func (r *Runner) Run(c context.Context) error {
+	_, err := r.cron.AddFunc(r.cfg.Income, func() {
+		r.incomeNotify(c)
+	})
 	if err != nil {
-		return fmt.Errorf("failed to add cron job: %w", err)
+		return fmt.Errorf("income notify: %v", err)
 	}
 
 	r.cron.Start()
-	r.logger.Info("Runner started, cron job scheduled for 7:00 AM daily")
 
 	return nil
 }
 
 func (r *Runner) Stop() {
 	r.cron.Stop()
-	r.logger.Info("Runner stopped")
 }
 
-func (r *Runner) RunOnce() {
-	r.logger.Info("Running income check manually")
-	r.checkIncomeAndNotify()
-}
-
-func (r *Runner) checkIncomeAndNotify() {
-	ctx := context.Background()
-
-	since := time.Now().Add(-24 * time.Hour)
-
-	incomes, err := r.repo.GetRecentIncomes(ctx, since)
+func (r *Runner) incomeNotify(c context.Context) {
+	incomes, err := r.repo.GetIncomes(c, time.Now())
 	if err != nil {
-		r.logger.Error("Failed to get recent income", zap.Error(err))
-
+		fmt.Println("income notify, get incomes:", err)
 		return
 	}
 
 	if len(incomes) == 0 {
-		r.logger.Info("No recent income records found")
-
+		fmt.Println("income notify, get incomes == 0")
 		return
 	}
 
 	message := r.formatIncomeMessage(incomes)
 
-	err = r.telegramService.SendMessage(message)
+	err = r.uc.Notify(c, message)
 	if err != nil {
-		r.logger.Error("Failed to send telegram message", zap.Error(err))
-
+		fmt.Println("income notify, notify:", err)
 		return
 	}
-
-	r.logger.Info("Income notification sent", zap.Int("records_count", len(incomes)))
 }
 
-func (r *Runner) formatIncomeMessage(incomes []postgres.IncomeWithSource) string {
+func (r *Runner) formatIncomeMessage(incomes []*model.Income) string {
 	var builder strings.Builder
 
-	builder.WriteString("📊 <b>Income report for the last 24 hours</b>\n\n")
+	builder.WriteString("📊 <b>Income report for today</b>\n\n")
 
 	totalAmount := 0.0
 	currencyMap := make(map[string]float64)
@@ -97,19 +87,15 @@ func (r *Runner) formatIncomeMessage(incomes []postgres.IncomeWithSource) string
 		builder.WriteString(fmt.Sprintf(
 			"💰 <b>%.2f %s</b>\n"+
 				"📅 Day: %s\n"+
-				"📍 Source: %s\n"+
-				"📝 Description: %s\n"+
 				"🕐 Created: %s\n\n",
-			income.Amount,
+			income.Amount.InexactFloat64(),
 			income.CurrencyCode,
-			income.Date,
-			income.SourceName,
-			income.SourceDescription,
-			income.CreatedAt,
+			income.Date.Format("2006-01-02"),
+			income.CreatedAt.Format("2006-01-02 15:04:05"),
 		))
 
-		currencyMap[income.CurrencyCode] += income.Amount
-		totalAmount += income.Amount
+		currencyMap[income.CurrencyCode] += income.Amount.InexactFloat64()
+		totalAmount += income.Amount.InexactFloat64()
 	}
 
 	builder.WriteString("<b>📈 Sum:</b>\n")

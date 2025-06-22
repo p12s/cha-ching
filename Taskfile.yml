@@ -15,9 +15,9 @@ vars:
   DEV_TOOLS: |
     github.com/daixiang0/gci@v0.13.6
     mvdan.cc/gofumpt@v0.8.0
-    github.com/kazhuravlev/options-gen/cmd/options-gen@v0.51.0
+    github.com/kazhuravlev/options-gen/cmd/options-gen@latest
     go.uber.org/mock/mockgen@v0.5.2
-
+    github.com/4meepo/tagalign/cmd/tagalign@latest
   DOCKER_COMPOSE_PATHS: |
     ./docker-compose.yml
 
@@ -46,6 +46,7 @@ tasks:
     - echo "- Format"
     - gofumpt -w {{.GO_FILES}}
     - gci write -s standard -s default -s "Prefix({{.GO_MODULE}})" {{.GO_FILES}} 2> /dev/null
+    - echo {{.GO_FILES}} | grep -v "_test.go" | grep -v ".gen.go" | xargs -n 1 tagalign -fix -sort -skip-missing -order "option,validate,default,json,yaml,yml,db"
 
   generate:
     - echo "Run go generate..."
