@@ -5,8 +5,9 @@ import (
 	"github.com/p12s/cha-ching/internal/repository/postgres"
 )
 
-//go:generate mockgen -destination mock/mock.go -package usecase github.com/p12s/cha-ching/internal/usecase Income,Ping
+//go:generate mockgen -destination mock/mock.go -package usecase github.com/p12s/cha-ching/internal/usecase Chat,Income,Ping
 type UseCase struct {
+	Chat
 	Income
 	Ping
 }
@@ -19,6 +20,7 @@ type Options struct {
 
 func New(opts Options) *UseCase {
 	return &UseCase{
+		Chat:   NewChatUC(opts.tg),
 		Income: NewIncomeUC(&opts.postgresRepo.Income, opts.tg),
 		Ping:   NewPingUC(opts.postgresRepo.Ping),
 	}

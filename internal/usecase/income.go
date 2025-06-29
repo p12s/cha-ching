@@ -11,7 +11,7 @@ import (
 var _ Income = (*IncomeUC)(nil)
 
 type Income interface {
-	Notify(c context.Context, message string) error
+	Notify(c context.Context, message string, chatID int64) error
 }
 
 type IncomeUC struct {
@@ -26,8 +26,8 @@ func NewIncomeUC(incomePsqlRepo *postgres.Income, telegram *tg.Tg) *IncomeUC {
 	}
 }
 
-func (s *IncomeUC) Notify(c context.Context, message string) error {
-	err := s.telegram.SendMessage(c, message)
+func (s *IncomeUC) Notify(c context.Context, message string, chatID int64) error {
+	err := s.telegram.SendMessage(c, message, chatID)
 	if err != nil {
 		return fmt.Errorf("notify, send message: %w", err)
 	}
