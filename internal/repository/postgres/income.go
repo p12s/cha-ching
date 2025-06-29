@@ -32,6 +32,7 @@ func (r *IncomePsql) GetIncomes(c context.Context, date time.Time) ([]*model.Inc
 			i.currency_code, 
 			i.date, 
 			i.source_id, 
+			i.tg_id, 
 			i.created_at
 		FROM income i
 		LEFT JOIN source s ON i.source_id = s.id
